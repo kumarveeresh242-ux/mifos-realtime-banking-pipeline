@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mifos Finance Dashboard — Live Snowflake Snapshot</title>
+<style>
+  :root {
+    --bg: #141824;
+    --panel: #1E2433;
+    --panel-2: #242B3D;
+    --border: #303952;
+    --text: #EEF2F8;
+    --muted: #8E9BB5;
+    --teal: #2EC4B6;
+    --pink: #E76F8A;
+    --blue: #4EA8DE;
+    --gold: #F4C95D;
+    --purple: #9B72CF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    overflow-x: hidden;
+  }
+  .sidebar {
+    width: 215px;
+    background: #10141F;
+    border-right: 1px solid var(--border);
+    padding: 20px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 6px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand-icon {
+    width: 34px; height: 34px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--teal), var(--blue));
+    display: grid; place-items: center; font-weight: 800; color: #0B1220; font-size: 16px;
+  }
+  .brand h1 { font-size: 13px; letter-spacing: 0.9px; line-height: 1.25; }
+  .brand span { font-size: 10px; color: var(--muted); font-weight: 400; display: block; }
+  .nav-btn {
+    width: 100%; text-align: left; background: transparent; border: none; color: var(--muted);
+    padding: 10px 12px; border-radius: 8px; font-size: 13px; cursor: pointer;
+    display: flex; align-items: center; gap: 10px; transition: 0.15s;
+  }
+  .nav-btn:hover { background: var(--panel); color: var(--text); }
+  .nav-btn.active { background: var(--panel-2); color: var(--teal); border-left: 3px solid var(--teal); font-weight: 600; }
+  .sidebar-section { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--border); }
+  .filter-label { font-size: 11px; color: var(--muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.7px; }
+  .pill-group { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .pill {
+    padding: 6px 10px; border-radius: 6px; font-size: 11px; cursor: pointer;
+    background: var(--panel); border: 1px solid var(--border); color: var(--muted); transition: 0.15s;
+  }
+  .pill.active { background: var(--text); color: #10141F; border-color: var(--text); font-weight: 700; }
+  .source-tag { font-size: 10px; color: var(--muted); line-height: 1.5; margin-top: 8px; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--teal); margin-right: 5px; }
+
+  .main { flex: 1; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .header-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .header-row h2 { font-size: 18px; font-weight: 600; }
+  .header-meta { font-size: 12px; color: var(--muted); }
+  .grid-main { display: grid; grid-template-columns: 1fr 305px; gap: 14px; align-items: start; }
+  .left-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .right-col { display: flex; flex-direction: column; gap: 14px; }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 16px; box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+  }
+  .kpi-title { font-size: 12px; color: var(--muted); text-align: center; margin-bottom: 6px; }
+  .kpi-val { font-size: 26px; font-weight: 700; text-align: center; letter-spacing: -0.3px; }
+  .kpi-sub { font-size: 11px; color: var(--muted); text-align: center; margin-top: 3px; }
+  .spark { width: 100%; height: 34px; margin-top: 8px; }
+
+  .gauge-strip {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+  }
+  .gauge-item { display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .gauge-label { font-size: 12px; color: var(--text); font-weight: 500; line-height: 1.25; }
+  .gauge-label span { display: block; font-size: 10px; color: var(--muted); font-weight: 400; }
+
+  .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .chart-title { font-size: 12px; color: var(--muted); margin-bottom: 10px; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  .leg { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text); }
+  .leg i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  .bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .balance-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--border); }
+  .balance-head .big { font-size: 18px; font-weight: 700; color: var(--teal); }
+  .balance-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .stat-mini b { font-size: 16px; display: block; }
+  .stat-mini span { font-size: 11px; color: var(--muted); }
+
+  .panel-title { font-size: 13px; font-weight: 600; margin-bottom: 12px; color: var(--text); }
+  .funnel-row { display: grid; grid-template-columns: 88px 1fr 66px; align-items: center; gap: 8px; margin-bottom: 9px; font-size: 11px; }
+  .funnel-track { background: #141926; height: 14px; border-radius: 4px; overflow: hidden; }
+  .funnel-bar { height: 100%; border-radius: 4px; transition: width 0.35s ease; }
+  .funnel-val { text-align: right; color: var(--text); font-weight: 600; }
+
+  .insights-list { display: flex; flex-direction: column; gap: 11px; font-size: 12px; line-height: 1.48; color: #D3DBE9; }
+  .insight-item { padding-left: 10px; border-left: 2px solid var(--teal); }
+  .insight-item.warn { border-left-color: var(--pink); }
+  .insight-item b { color: #FFFFFF; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; padding: 9px 10px; border-bottom: 1px solid var(--border); font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; }
+  td { padding: 9px 10px; border-bottom: 1px solid rgba(48,57,82,0.55); }
+  tr:hover td { background: var(--panel-2); }
+  .badge { padding: 3px 8px; border-radius: 99px; font-size: 10px; font-weight: 600; display: inline-block; }
+  .b-active { background: rgba(46,196,182,0.18); color: var(--teal); }
+  .b-closed { background: rgba(78,168,222,0.18); color: var(--blue); }
+  .b-overpaid { background: rgba(244,201,93,0.18); color: var(--gold); }
+  .b-writeoff { background: rgba(231,111,138,0.18); color: var(--pink); }
+  .search-input {
+    background: #141824; border: 1px solid var(--border); color: var(--text);
+    padding: 7px 11px; border-radius: 7px; font-size: 12px; width: 220px; margin-bottom: 12px;
+  }
+  .view-section { display: none; }
+  .view-section.active { display: block; }
+  .tooltip {
+    position: fixed; pointer-events: none; background: #0E121C; border: 1px solid var(--border);
+    padding: 8px 11px; border-radius: 7px; font-size: 11px; color: var(--text);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45); display: none; z-index: 99;
+  }
+  @media (max-width: 1150px) {
+    .grid-main { grid-template-columns: 1fr; }
+    .kpi-row, .gauge-strip { grid-template-columns: repeat(2, 1fr); }
+    .charts-row, .bottom-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">M</div>
+      <h1>FINANCE<br>DASHBOARD<span>Mifos • Snowflake MARTS</span></h1>
+    </div>
+    <button class="nav-btn active" data-view="overview">◔ &nbsp;Overview</button>
+    <button class="nav-btn" data-view="loans">▤ &nbsp;Loan Portfolio</button>
+    <button class="nav-btn" data-view="gl">⇄ &nbsp;GL Accounts</button>
+    <button class="nav-btn" data-view="clients">◎ &nbsp;Clients Summary</button>
+
+    <div class="sidebar-section">
+      <div class="filter-label">Disbursal Year</div>
+      <div class="pill-group" id="yearFilter">
+        <button class="pill active" data-val="ALL">ALL</button>
+        <button class="pill" data-val="2024">2024</button>
+        <button class="pill" data-val="2025">2025</button>
+      </div>
+      <div class="filter-label">Metric View</div>
+      <div class="pill-group" id="statusFilter">
+        <button class="pill active" data-val="ALL">ALL</button>
+        <button class="pill" data-val="ACTIVE">ACTIVE</button>
+        <button class="pill" data-val="CLOSED_WRITTEN_OFF">WRITTEN OFF</button>
+      </div>
+      <div class="source-tag">
+        <span class="dot"></span>Live snapshot from:<br>
+        <b>NQBMTPQ-CD67725</b><br>
+        DB: <b>MIFOS.MARTS</b><br>
+        Source: MySQL <b>mifos</b> CDC
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="header-row">
+      <h2>Mifos Real-Time Finance Overview</h2>
+      <div class="header-meta" id="headerMeta">MySQL (mifos) → Debezium 3.0 → Kafka → MinIO → Airflow → Snowflake → dbt</div>
+    </div>
+
+    <div class="view-section active" id="view-overview">
+      <div class="grid-main">
+        <div class="left-col">
+          <div class="kpi-row" id="kpiRow"></div>
+          <div class="gauge-strip" id="gaugeStrip"></div>
+          <div class="charts-row">
+            <div class="card">
+              <div class="chart-title">
+                <span class="leg"><i style="background:var(--teal)"></i>Disbursed</span>
+                <span class="leg"><i style="background:var(--pink)"></i>Written Off</span>
+                <span class="leg"><i style="background:var(--text)"></i>Collection %</span>
+              </div>
+              <svg id="chart1" viewBox="0 0 460 220" width="100%" height="215"></svg>
+            </div>
+            <div class="card">
+              <div class="chart-title">
+                <span class="leg"><i style="background:var(--blue)"></i>Interest Charged</span>
+                <span class="leg"><i style="background:var(--teal)"></i>Gross Revenue</span>
+                <span class="leg"><i style="background:var(--gold)"></i>Net Profit</span>
+              </div>
+              <svg id="chart2" viewBox="0 0 460 220" width="100%" height="215"></svg>
+            </div>
+          </div>
+          <div class="bottom-row">
+            <div class="card">
+              <div class="balance-head">
+                <span style="font-size:13px;font-weight:600">Total Outstanding Balance</span>
+                <span class="big" id="balTotal">$0</span>
+              </div>
+              <div class="balance-grid" id="assetsGrid"></div>
+            </div>
+            <div class="card">
+              <div class="balance-head">
+                <span style="font-size:13px;font-weight:600">Portfolio Coverage</span>
+                <span class="big" style="color:var(--blue)" id="loanTotal">0 Loans</span>
+              </div>
+              <div class="balance-grid" id="coverageGrid"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="right-col">
+          <div class="card">
+            <div class="panel-title">Income Statement &amp; Portfolio Funnel</div>
+            <div id="funnelBox"></div>
+          </div>
+          <div class="card">
+            <div class="panel-title">Smart Insights</div>
+            <div class="insights-list" id="insightsBox"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="view-section" id="view-loans">
+      <div class="card">
+        <div class="panel-title">Top 15 Loans by Disbursed Principal (MIFOS.MARTS.DIM_LOANS)</div>
+        <input class="search-input" id="loanSearch" placeholder="Filter by Account No or Status..." />
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Loan ID</th><th>Account No</th><th>Status</th><th>Disbursed</th>
+                <th>Repaid</th><th>Outstanding</th><th>Interest Rev</th><th>Rate</th><th>Disbursed Date</th>
+              </tr>
+            </thead>
+            <tbody id="loansBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="view-section" id="view-gl">
+      <div class="card">
+        <div class="panel-title">General Ledger Accounts (MIFOS.MARTS.DIM_GL_ACCOUNTS)</div>
+        <table>
+          <thead>
+            <tr><th>GL Code</th><th>Account Name</th><th>Category</th><th>Description</th><th>Status</th></tr>
+          </thead>
+          <tbody id="glBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="view-section" id="view-clients">
+      <div class="card">
+        <div class="panel-title">Mifos Clients Summary (MIFOS.MARTS.DIM_CLIENTS)</div>
+        <div class="kpi-row" id="clientKpis" style="grid-template-columns: repeat(3, 1fr); margin-top: 8px;"></div>
+      </div>
+    </div>
+  </main>
+
+  <div class="tooltip" id="tip"></div>
+
+<script>
+const DATA = {
+  overview: [
+    { month: "2024-01-01", year: "2024", status: "CLOSED_OBLIGATIONS_MET", label: "Closed Paid", loans: 285, clients: 284, npa: 285, disbursed: 12264000, pRepaid: 12264000, pOut: 0, iCharged: 3369600, revenue: 3369600, writtenOff: 0, profit: 3369600, collected: 15633600, outstanding: 0, collPct: 100.0 },
+    { month: "2024-01-01", year: "2024", status: "CLOSED_WRITTEN_OFF", label: "Written Off", loans: 142, clients: 142, npa: 142, disbursed: 6204000, pRepaid: 1074000, pOut: 0, iCharged: 1803600, revenue: 279180, writtenOff: 6654420, profit: -6375240, collected: 1353180, outstanding: 0, collPct: 16.9 },
+    { month: "2025-01-01", year: "2025", status: "ACTIVE", label: "Active", loans: 857, clients: 851, npa: 857, disbursed: 35988000, pRepaid: 11534000, pOut: 24454000, iCharged: 10128240, revenue: 2887560, writtenOff: 0, profit: 2887560, collected: 14421560, outstanding: 31694680, collPct: 31.27 },
+    { month: "2025-01-01", year: "2025", status: "OVERPAID", label: "Overpaid", loans: 142, clients: 142, npa: 142, disbursed: 6252000, pRepaid: 6252000, pOut: 0, iCharged: 1782000, revenue: 1782000, writtenOff: 0, profit: 1782000, collected: 8034000, outstanding: 0, collPct: 100.0 }
+  ],
+  gl: [
+    { code: "GL-1001", name: "Cash Asset", cat: "ASSET", desc: "Cash Account", disabled: false },
+    { code: "GL-1002", name: "Loan Portfolio Asset", cat: "ASSET", desc: "Portfolio Account", disabled: false },
+    { code: "GL-2001", name: "Liabilities Account", cat: "ASSET", desc: "Liabilities", disabled: false },
+    { code: "GL-4001", name: "Interest Income", cat: "ASSET", desc: "Interest Income", disabled: false },
+    { code: "GL-5001", name: "Bad Debt Expense", cat: "ASSET", desc: "Bad Debt Expense", disabled: false }
+  ],
+  loans: [
+    { id: 490, acc: "ACC-000000490", status: "ACTIVE", disbursed: 72000, repaid: 24480, out: 73440, irev: 6480, rate: 18, date: "2025-01-01" },
+    { id: 29, acc: "ACC-000000029", status: "OVERPAID", disbursed: 72000, repaid: 97920, out: 0, irev: 25920, rate: 18, date: "2025-01-01" },
+    { id: 302, acc: "ACC-000000302", status: "ACTIVE", disbursed: 72000, repaid: 24480, out: 73440, irev: 6480, rate: 18, date: "2025-01-01" },
+    { id: 517, acc: "ACC-000000517", status: "CLOSED_OBLIGATIONS_MET", disbursed: 72000, repaid: 97920, out: 0, irev: 25920, rate: 18, date: "2024-01-01" },
+    { id: 440, acc: "ACC-000000440", status: "ACTIVE", disbursed: 72000, repaid: 24480, out: 73440, irev: 6480, rate: 18, date: "2025-01-01" },
+    { id: 164, acc: "ACC-000000164", status: "ACTIVE", disbursed: 72000, repaid: 16320, out: 81600, irev: 4320, rate: 18, date: "2025-01-01" },
+    { id: 121, acc: "ACC-000000121", status: "ACTIVE", disbursed: 72000, repaid: 24480, out: 73440, irev: 6480, rate: 18, date: "2025-01-01" },
+    { id: 54, acc: "ACC-000000054", status: "ACTIVE", disbursed: 72000, repaid: 16320, out: 81600, irev: 4320, rate: 18, date: "2025-01-01" },
+    { id: 672, acc: "ACC-000000672", status: "ACTIVE", disbursed: 72000, repaid: 24480, out: 73440, irev: 6480, rate: 18, date: "2025-01-01" },
+    { id: 1353, acc: "ACC-000001353", status: "ACTIVE", disbursed: 72000, repaid: 24480, out: 73440, irev: 6480, rate: 18, date: "2025-01-01" },
+    { id: 1254, acc: "ACC-000001254", status: "ACTIVE", disbursed: 72000, repaid: 16320, out: 81600, irev: 4320, rate: 18, date: "2025-01-01" },
+    { id: 809, acc: "ACC-000000809", status: "OVERPAID", disbursed: 72000, repaid: 97920, out: 0, irev: 25920, rate: 18, date: "2025-01-01" },
+    { id: 492, acc: "ACC-000000492", status: "ACTIVE", disbursed: 72000, repaid: 24480, out: 73440, irev: 6480, rate: 18, date: "2025-01-01" },
+    { id: 1287, acc: "ACC-000001287", status: "CLOSED_OBLIGATIONS_MET", disbursed: 72000, repaid: 97920, out: 0, irev: 25920, rate: 18, date: "2024-01-01" },
+    { id: 990, acc: "ACC-000000990", status: "ACTIVE", disbursed: 72000, repaid: 24480, out: 73440, irev: 6480, rate: 18, date: "2025-01-01" }
+  ],
+  counts: { clients: 3358, loans: 1426, gl: 5, txns: 0 }
+};
+
+let selYear = "ALL", selStatus = "ALL";
+const fmtM = v => {
+  const s = v < 0 ? "-" : "";
+  const a = Math.abs(v);
+  if (a >= 1e6) return `${s}$${(a/1e6).toFixed(2)}M`;
+  if (a >= 1e3) return `${s}$${(a/1e3).toFixed(1)}K`;
+  return `${s}$${a.toFixed(0)}`;
+};
+const fmtC = v => "$" + Math.round(v).toLocaleString();
+const tip = document.getElementById("tip");
+function showTip(e, html) {
+  tip.innerHTML = html; tip.style.display = "block";
+  tip.style.left = (e.clientX + 12) + "px"; tip.style.top = (e.clientY - 10) + "px";
+}
+function hideTip() { tip.style.display = "none"; }
+
+function sparkSVG(color, pts) {
+  const max = Math.max(...pts), min = Math.min(...pts), rng = (max - min) || 1;
+  const coords = pts.map((p,i) => `${(i/(pts.length-1))*180},${30 - ((p-min)/rng)*24}`).join(" ");
+  const poly = `0,34 ${coords} 180,34`;
+  return `<svg class="spark" viewBox="0 0 180 34" preserveAspectRatio="none">
+    <polygon points="${poly}" fill="${color}" fill-opacity="0.16"></polygon>
+    <polyline points="${coords}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round"></polyline>
+  </svg>`;
+}
+
+function gaugeSVG(pct, color) {
+  const clamped = Math.max(0, Math.min(100, pct));
+  const r = 24, cx = 32, cy = 32, circ = 2 * Math.PI * r;
+  const half = circ * 0.75;
+  const dash = (clamped / 100) * half;
+  return `<svg width="64" height="58" viewBox="0 0 64 60">
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#303952" stroke-width="6"
+      stroke-dasharray="${half} ${circ}" stroke-linecap="round" transform="rotate(135 ${cx} ${cy})"></circle>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="6"
+      stroke-dasharray="${dash} ${circ}" stroke-linecap="round" transform="rotate(135 ${cx} ${cy})"></circle>
+    <text x="${cx}" y="${cy+4}" text-anchor="middle" fill="#EEF2F8" font-size="11" font-weight="700">${clamped.toFixed(1)}%</text>
+  </svg>`;
+}
+
+function renderOverview() {
+  const rows = DATA.overview.filter(r =>
+    (selYear === "ALL" || r.year === selYear) &&
+    (selStatus === "ALL" || r.status === selStatus)
+  );
+  const sum = k => rows.reduce((a, r) => a + r[k], 0);
+  const disbursed = sum("disbursed"), revenue = sum("revenue"), writtenOff = sum("writtenOff");
+  const profit = sum("profit"), collected = sum("collected"), outstanding = sum("outstanding");
+  const iCharged = sum("iCharged"), pRepaid = sum("pRepaid"), pOut = sum("pOut");
+  const loans = sum("loans"), activeLoans = rows.filter(r => r.status === "ACTIVE").reduce((a,r)=>a+r.loans,0);
+  const expected = disbursed + iCharged;
+  const collRate = expected > 0 ? (collected / expected) * 100 : 0;
+  const margin = revenue > 0 ? (profit / revenue) * 100 : 0;
+  const recovery = disbursed > 0 ? (pRepaid / disbursed) * 100 : 0;
+  const activeShare = loans > 0 ? (activeLoans / loans) * 100 : 0;
+
+  document.getElementById("kpiRow").innerHTML = [
+    { t: "Gross Revenue", v: fmtM(revenue), c: "var(--teal)", s: `Interest charged: ${fmtM(iCharged)}`, p: [18,28,22,42,35,58,48,66] },
+    { t: "Written Off", v: fmtM(writtenOff), c: "var(--pink)", s: `${rows.filter(r=>r.status==='CLOSED_WRITTEN_OFF').reduce((a,r)=>a+r.loans,0)} loans written off`, p: [12,16,32,20,45,28,18,14] },
+    { t: "Net Loan Profit", v: fmtM(profit), c: profit >= 0 ? "var(--blue)" : "var(--pink)", s: `Margin: ${margin.toFixed(1)}%`, p: [20,24,18,36,48,40,56,62] },
+    { t: "Total Disbursed", v: fmtM(disbursed), c: "var(--gold)", s: `${loans.toLocaleString()} total loans`, p: [15,30,45,38,55,70,64,80] }
+  ].map(k => `<div class="card">
+    <div class="kpi-title">${k.t}</div>
+    <div class="kpi-val" style="color:${k.c}">${k.v}</div>
+    <div class="kpi-sub">${k.s}</div>
+    ${sparkSVG(k.c.startsWith("var") ? getComputedStyle(document.documentElement).getPropertyValue(k.c.slice(4,-1)).trim() : k.c, k.p)}
+  </div>`).join("");
+
+  document.getElementById("gaugeStrip").innerHTML = [
+    { l: "Collection Rate", s: "vs Expected", v: collRate, c: "#2EC4B6" },
+    { l: "Net Profit Margin", s: "Profit / Revenue", v: margin, c: profit >= 0 ? "#4EA8DE" : "#E76F8A" },
+    { l: "Principal Recovery", s: "Repaid / Disbursed", v: recovery, c: "#F4C95D" },
+    { l: "Active Loan Share", s: "Active / Total", v: activeShare, c: "#9B72CF" }
+  ].map(g => `<div class="gauge-item">${gaugeSVG(g.v, g.c)}<div class="gauge-label">${g.l}<span>${g.s}</span></div></div>`).join("");
+
+  // Chart 1: Disbursed vs Written Off + Collection %
+  const c1 = document.getElementById("chart1");
+  const max1 = Math.max(1, ...rows.map(r => Math.max(r.disbursed, r.writtenOff)));
+  const bw = 24, slot = 400 / Math.max(1, rows.length);
+  let s1 = `<line x1="40" y1="175" x2="440" y2="175" stroke="#303952" stroke-width="1"/>`;
+  let pts1 = [];
+  rows.forEach((r, i) => {
+    const cx = 40 + slot * i + slot / 2;
+    const h1 = (r.disbursed / max1) * 140;
+    const h2 = (r.writtenOff / max1) * 140;
+    const ly = 175 - (r.collPct / 100) * 140;
+    pts1.push(`${cx},${ly}`);
+    s1 += `<rect x="${cx - bw - 2}" y="${175 - h1}" width="${bw}" height="${h1}" rx="3" fill="#2EC4B6"
+      onmousemove="showTip(event,'<b>${r.label} (${r.year})</b><br>Disbursed: ${fmtC(r.disbursed)}<br>Collection: ${r.collPct}%')" onmouseleave="hideTip()"/>`;
+    s1 += `<rect x="${cx + 2}" y="${175 - Math.max(h2, r.writtenOff>0?4:0)}" width="${bw}" height="${Math.max(h2, r.writtenOff>0?4:0)}" rx="3" fill="#E76F8A"
+      onmousemove="showTip(event,'<b>${r.label} (${r.year})</b><br>Written Off: ${fmtC(r.writtenOff)}')" onmouseleave="hideTip()"/>`;
+    s1 += `<text x="${cx}" y="195" text-anchor="middle" fill="#8E9BB5" font-size="10">${r.label}</text>`;
+    s1 += `<text x="${cx}" y="208" text-anchor="middle" fill="#5D6B88" font-size="9">${r.year}</text>`;
+  });
+  if (pts1.length > 1) s1 += `<polyline points="${pts1.join(' ')}" fill="none" stroke="#EEF2F8" stroke-width="2"/>`;
+  pts1.forEach((p, i) => { const [x,y] = p.split(','); s1 += `<circle cx="${x}" cy="${y}" r="3.5" fill="#EEF2F8"/>`; });
+  c1.innerHTML = s1;
+
+  // Chart 2: Interest Charged vs Revenue vs Profit
+  const c2 = document.getElementById("chart2");
+  const max2 = Math.max(1, ...rows.map(r => Math.max(r.iCharged, r.revenue, Math.abs(r.profit))));
+  let s2 = `<line x1="40" y1="175" x2="440" y2="175" stroke="#303952" stroke-width="1"/>`;
+  let pts2 = [];
+  rows.forEach((r, i) => {
+    const cx = 40 + slot * i + slot / 2;
+    const h1 = (r.iCharged / max2) * 140;
+    const h2 = (r.revenue / max2) * 140;
+    const py = 175 - (Math.max(0, r.profit) / max2) * 140;
+    pts2.push(`${cx},${py}`);
+    s2 += `<rect x="${cx - bw - 2}" y="${175 - h1}" width="${bw}" height="${h1}" rx="3" fill="#4EA8DE"
+      onmousemove="showTip(event,'<b>${r.label}</b><br>Interest Charged: ${fmtC(r.iCharged)}')" onmouseleave="hideTip()"/>`;
+    s2 += `<rect x="${cx + 2}" y="${175 - h2}" width="${bw}" height="${h2}" rx="3" fill="#2EC4B6"
+      onmousemove="showTip(event,'<b>${r.label}</b><br>Revenue: ${fmtC(r.revenue)}<br>Net Profit: ${fmtC(r.profit)}')" onmouseleave="hideTip()"/>`;
+    s2 += `<text x="${cx}" y="195" text-anchor="middle" fill="#8E9BB5" font-size="10">${r.label}</text>`;
+    s2 += `<text x="${cx}" y="208" text-anchor="middle" fill="#5D6B88" font-size="9">${r.year}</text>`;
+  });
+  if (pts2.length > 1) s2 += `<polyline points="${pts2.join(' ')}" fill="none" stroke="#F4C95D" stroke-width="2"/>`;
+  pts2.forEach(p => { const [x,y] = p.split(','); s2 += `<circle cx="${x}" cy="${y}" r="3.5" fill="#F4C95D"/>`; });
+  c2.innerHTML = s2;
+
+  document.getElementById("balTotal").textContent = fmtC(outstanding);
+  document.getElementById("assetsGrid").innerHTML = `
+    <div class="stat-mini"><b>${fmtM(pOut)}</b><span>Principal Outstanding</span></div>
+    <div class="stat-mini"><b>${fmtM(Math.max(0, outstanding - pOut))}</b><span>Interest Outstanding</span></div>
+    <div class="stat-mini"><b>${fmtM(pRepaid)}</b><span>Principal Repaid</span></div>
+    <div class="stat-mini"><b>${fmtM(collected)}</b><span>Total Collected</span></div>`;
+
+  document.getElementById("loanTotal").textContent = `${loans.toLocaleString()} Loans`;
+  document.getElementById("coverageGrid").innerHTML = `
+    <div class="stat-mini"><b>${DATA.counts.clients.toLocaleString()}</b><span>Mifos Clients Loaded</span></div>
+    <div class="stat-mini"><b>${activeLoans.toLocaleString()}</b><span>Active Loans</span></div>
+    <div class="stat-mini"><b>${DATA.counts.gl}</b><span>GL Accounts</span></div>
+    <div class="stat-mini"><b>18.0%</b><span>Avg Interest Rate</span></div>`;
+
+  const fMax = Math.max(1, expected);
+  document.getElementById("funnelBox").innerHTML = [
+    { l: "Expected", v: expected, c: "#4EA8DE" },
+    { l: "Disbursed", v: disbursed, c: "#2EC4B6" },
+    { l: "Collected", v: collected, c: "#52B788" },
+    { l: "Revenue", v: revenue, c: "#F4C95D" },
+    { l: "Written Off", v: writtenOff, c: "#E76F8A" },
+    { l: "Net Profit", v: Math.max(0, profit), c: "#9B72CF" }
+  ].map(f => `<div class="funnel-row">
+    <span style="color:var(--muted)">${f.l}</span>
+    <div class="funnel-track"><div class="funnel-bar" style="width:${Math.max(4, (f.v/fMax)*100)}%;background:${f.c}"></div></div>
+    <span class="funnel-val">${fmtM(f.v)}</span>
+  </div>`).join("");
+
+  document.getElementById("insightsBox").innerHTML = [
+    `<div class="insight-item"><b>${fmtM(disbursed)}</b> disbursed across <b>${loans.toLocaleString()}</b> loans in the selected view (source: live local MySQL <b>mifos</b>).</div>`,
+    `<div class="insight-item">Gross interest revenue reached <b>${fmtM(revenue)}</b> with an overall collection rate of <b>${collRate.toFixed(1)}%</b> against total expected repayments.</div>`,
+    `<div class="insight-item warn"><b>${fmtM(writtenOff)}</b> was written off on closed-loss loans, lowering net loan profit to <b>${fmtM(profit)}</b> (${margin.toFixed(1)}% margin).</div>`,
+    `<div class="insight-item"><b>${fmtM(outstanding)}</b> remains outstanding on active loans — Principal recovery is currently at <b>${recovery.toFixed(1)}%</b>.</div>`,
+    `<div class="insight-item">Pipeline status: <b>${DATA.counts.clients.toLocaleString()}</b> clients &amp; <b>${DATA.counts.loans.toLocaleString()}</b> loans synced to Snowflake <b>MIFOS.MARTS</b>. Run <code>kafka_to_minio.py</code> anytime to pull the full ~2M loan transactions.</div>`
+  ].join("");
+}
+
+function renderTables() {
+  const q = (document.getElementById("loanSearch").value || "").toLowerCase();
+  const statusCls = s => s === "ACTIVE" ? "b-active" : s === "OVERPAID" ? "b-overpaid" : s.includes("WRITTEN") ? "b-writeoff" : "b-closed";
+  document.getElementById("loansBody").innerHTML = DATA.loans
+    .filter(l => l.acc.toLowerCase().includes(q) || l.status.toLowerCase().includes(q))
+    .map(l => `<tr>
+      <td>${l.id}</td><td><b>${l.acc}</b></td>
+      <td><span class="badge ${statusCls(l.status)}">${l.status}</span></td>
+      <td>${fmtC(l.disbursed)}</td><td>${fmtC(l.repaid)}</td><td>${fmtC(l.out)}</td>
+      <td style="color:var(--teal)">${fmtC(l.irev)}</td><td>${l.rate}%</td><td>${l.date}</td>
+    </tr>`).join("");
+
+  document.getElementById("glBody").innerHTML = DATA.gl.map(g => `<tr>
+    <td><b>${g.code}</b></td><td>${g.name}</td>
+    <td><span class="badge b-closed">${g.cat}</span></td>
+    <td>${g.desc}</td>
+    <td><span class="badge b-active">${g.disabled ? "Disabled" : "Active"}</span></td>
+  </tr>`).join("");
+
+  document.getElementById("clientKpis").innerHTML = `
+    <div class="card"><div class="kpi-title">Total Clients Loaded</div><div class="kpi-val" style="color:var(--teal)">${DATA.counts.clients.toLocaleString()}</div><div class="kpi-sub">Synced from mifos.m_client</div></div>
+    <div class="card"><div class="kpi-title">Loans Linked</div><div class="kpi-val" style="color:var(--blue)">${DATA.counts.loans.toLocaleString()}</div><div class="kpi-sub">Avg 18.0% APR</div></div>
+    <div class="card"><div class="kpi-title">Portfolio Disbursed</div><div class="kpi-val" style="color:var(--gold)">$60.71M</div><div class="kpi-sub">Real-time MIFOS.MARTS</div></div>`;
+}
+
+document.querySelectorAll(".nav-btn").forEach(btn => btn.onclick = () => {
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  document.querySelectorAll(".view-section").forEach(v => v.classList.remove("active"));
+  document.getElementById("view-" + btn.dataset.view).classList.add("active");
+});
+document.querySelectorAll("#yearFilter .pill").forEach(p => p.onclick = () => {
+  document.querySelectorAll("#yearFilter .pill").forEach(x => x.classList.remove("active"));
+  p.classList.add("active"); selYear = p.dataset.val; renderOverview();
+});
+document.querySelectorAll("#statusFilter .pill").forEach(p => p.onclick = () => {
+  document.querySelectorAll("#statusFilter .pill").forEach(x => x.classList.remove("active"));
+  p.classList.add("active"); selStatus = p.dataset.val; renderOverview();
+});
+document.getElementById("loanSearch").oninput = renderTables;
+
+renderOverview();
+renderTables();
+</script>
+</body>
+</html>

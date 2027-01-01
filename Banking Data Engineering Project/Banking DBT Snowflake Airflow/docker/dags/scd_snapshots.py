@@ -1,6 +1,7 @@
+from datetime import datetime, timedelta
+
 from airflow import DAG
 from airflow.operators.bash import BashOperator
-from datetime import datetime, timedelta
 
 default_args = {
     "owner": "airflow",
@@ -12,20 +13,26 @@ default_args = {
 with DAG(
     dag_id="SCD2_snapshots",
     default_args=default_args,
-    description="Run dbt snapshots for SCD2",
-    schedule_interval="@daily",     # or "@hourly" depending on your needs
-    start_date=datetime(2025, 9, 1),
+    description="Run Mifos dbt staging, SCD2 snapshots, and Finance marts",
+    schedule_interval="@daily",
+    start_date=datetime(2026, 1, 1),
     catchup=False,
-    tags=["dbt", "snapshots"],
+    tags=["mifos", "dbt", "snapshots"],
 ) as dag:
+
+    dbt_staging = BashOperator(
+        task_id="dbt_staging",
+        bash_command="cd /opt/airflow/banking_dbt && dbt run --select staging --profiles-dir /home/airflow/.dbt",
+    )
 
     dbt_snapshot = BashOperator(
         task_id="dbt_snapshot",
-        bash_command="which dbt && cd /opt/airflow/banking_dbt && dbt clean && dbt --version && dbt snapshot --profiles-dir /home/airflow/.dbt --no-partial-parse 2>&1"
-        )
-    dbt_run_marts = BashOperator(
-        task_id="dbt_run_marts",
-        bash_command="cd /opt/airflow/banking_dbt && dbt clean && dbt run --select marts --profiles-dir /home/airflow/.dbt --no-partial-parse"
+        bash_command="cd /opt/airflow/banking_dbt && dbt snapshot --profiles-dir /home/airflow/.dbt",
     )
 
-    dbt_snapshot >> dbt_run_marts
+    dbt_run_marts = BashOperator(
+        task_id="dbt_run_marts",
+        bash_command="cd /opt/airflow/banking_dbt && dbt run --select marts --profiles-dir /home/airflow/.dbt",
+    )
+
+    dbt_staging >> dbt_snapshot >> dbt_run_marts

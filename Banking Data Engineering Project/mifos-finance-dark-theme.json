@@ -1,0 +1,74 @@
+{
+  "name": "Mifos Finance Dark Theme",
+  "dataColors": [
+    "#2EC4B6",
+    "#E76F8A",
+    "#4EA8DE",
+    "#F4C95D",
+    "#9B72CF",
+    "#52B788",
+    "#FF9F1C",
+    "#6C757D"
+  ],
+  "background": "#1B1F2A",
+  "foreground": "#F1F5F9",
+  "tableAccent": "#2EC4B6",
+  "good": "#2EC4B6",
+  "neutral": "#F4C95D",
+  "bad": "#E76F8A",
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [
+          {
+            "show": true,
+            "color": { "solid": { "color": "#252A38" } },
+            "transparency": 0
+          }
+        ],
+        "border": [
+          {
+            "show": true,
+            "color": { "solid": { "color": "#343B4F" } },
+            "radius": 8
+          }
+        ],
+        "title": [
+          {
+            "show": true,
+            "fontColor": { "solid": { "color": "#F1F5F9" } },
+            "fontFamily": "Segoe UI Semibold",
+            "fontSize": 12
+          }
+        ]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [
+          {
+            "color": { "solid": { "color": "#1B1F2A" } },
+            "transparency": 0
+          }
+        ]
+      }
+    },
+    "card": {
+      "*": {
+        "labels": [
+          {
+            "color": { "solid": { "color": "#2EC4B6" } },
+            "fontFamily": "Segoe UI Bold",
+            "fontSize": 28
+          }
+        ],
+        "categoryLabels": [
+          {
+            "color": { "solid": { "color": "#94A3B8" } },
+            "fontSize": 11
+          }
+        ]
+      }
+    }
+  }
+}

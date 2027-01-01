@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Mifos_Finance_Dashboard"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "b93388e6-0bf6-4ed3-806c-b8898cb9a2bb"
+  }
+}

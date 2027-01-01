@@ -1,0 +1,27 @@
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+
+# Secrets & local config
+**/.env
+!**/.env.example
+**/docker/banking_dbt/.dbt/
+**/banking_dbt/.dbt/
+
+# Virtual environments & Python cache
+**/.venv/
+**/__pycache__/
+**/*.pyc
+
+# Local Docker data & logs
+**/docker/logs/
+**/docker/minio/
+**/docker/postgres/
+**/docker/plugins/
+
+# dbt artifacts
+**/docker/banking_dbt/target/
+**/docker/banking_dbt/logs/
+
+# Temp / data files
+**/*.parquet
+**/*.log

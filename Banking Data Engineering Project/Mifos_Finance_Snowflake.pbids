@@ -1,0 +1,18 @@
+{
+  "version": "0.1",
+  "connections": [
+    {
+      "details": {
+        "protocol": "snowflake",
+        "address": {
+          "server": "NQBMTPQ-CD67725.snowflakecomputing.com",
+          "warehouse": "COMPUTE_WH"
+        },
+        "authentication": null,
+        "query": null
+      },
+      "options": {},
+      "mode": "DirectQuery"
+    }
+  ]
+}

@@ -1,10 +1,11 @@
 version: 2
 
 sources:
-  - name: raw
-    database: BANKING
+  - name: mifos_raw
+    database: MIFOS
     schema: RAW
     tables:
-      - name: customers
-      - name: accounts
-      - name: transactions
+      - name: acc_gl_account
+      - name: m_client
+      - name: m_loan
+      - name: m_loan_transaction
